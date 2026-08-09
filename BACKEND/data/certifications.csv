@@ -1,0 +1,41 @@
+certification_id,supplier_id,supplier_name,certification,status,expiry_date,scope
+CERT001,SUP001,Forward Sports,ISO 9001,Valid,2027-12-31,Quality management
+CERT002,SUP001,Forward Sports,ISO 14001,Valid,2027-06-30,Environmental management
+CERT003,SUP002,Service Industries Limited,ISO 9001,Valid,2027-12-31,Quality management
+CERT004,SUP002,Service Industries Limited,ISO 14001,Valid,2027-06-30,Environmental management
+CERT005,SUP003,Bata Pakistan,ISO 9001,Missing,,Quality management
+CERT006,SUP003,Bata Pakistan,ISO 14001,Valid,2027-06-30,Environmental management
+CERT007,SUP004,Interloop Limited,ISO 9001,Valid,2027-12-31,Quality management
+CERT008,SUP004,Interloop Limited,ISO 14001,Valid,2027-06-30,Environmental management
+CERT009,SUP005,Sapphire Textile Mills,ISO 9001,Valid,2027-12-31,Quality management
+CERT010,SUP005,Sapphire Textile Mills,ISO 14001,Valid,2027-06-30,Environmental management
+CERT011,SUP006,Masood Textile Mills,ISO 9001,Valid,2027-12-31,Quality management
+CERT012,SUP006,Masood Textile Mills,ISO 14001,Expired,2025-12-31,Environmental management
+CERT013,SUP007,Nishat Mills,ISO 9001,Valid,2027-12-31,Quality management
+CERT014,SUP007,Nishat Mills,ISO 14001,Valid,2027-06-30,Environmental management
+CERT015,SUP008,Crescent Bahuman,ISO 9001,Missing,,Quality management
+CERT016,SUP008,Crescent Bahuman,ISO 14001,Valid,2027-06-30,Environmental management
+CERT017,SUP009,Chenab Limited,ISO 9001,Valid,2027-12-31,Quality management
+CERT018,SUP009,Chenab Limited,ISO 14001,Valid,2027-06-30,Environmental management
+CERT019,SUP010,Gul Ahmed Textile Mills,ISO 9001,Valid,2027-12-31,Quality management
+CERT020,SUP010,Gul Ahmed Textile Mills,ISO 14001,Valid,2027-06-30,Environmental management
+CERT021,SUP011,PT Pan Brothers,ISO 9001,Valid,2027-12-31,Quality management
+CERT022,SUP011,PT Pan Brothers,ISO 14001,Valid,2027-06-30,Environmental management
+CERT023,SUP012,Yue Yuen Industrial,ISO 9001,Valid,2027-12-31,Quality management
+CERT024,SUP012,Yue Yuen Industrial,ISO 14001,Valid,2027-06-30,Environmental management
+CERT025,SUP013,Pou Chen Corporation,ISO 9001,Valid,2027-12-31,Quality management
+CERT026,SUP013,Pou Chen Corporation,ISO 14001,Valid,2027-06-30,Environmental management
+CERT027,SUP014,Huali Industrial,ISO 9001,Valid,2027-12-31,Quality management
+CERT028,SUP014,Huali Industrial,ISO 14001,Valid,2027-06-30,Environmental management
+CERT029,SUP015,Eclat Textile,ISO 9001,Valid,2027-12-31,Quality management
+CERT030,SUP015,Eclat Textile,ISO 14001,Expired,2025-12-31,Environmental management
+CERT031,SUP016,Shenzhou International,ISO 9001,Valid,2027-12-31,Quality management
+CERT032,SUP016,Shenzhou International,ISO 14001,Valid,2027-06-30,Environmental management
+CERT033,SUP017,Makalot Industrial,ISO 9001,Missing,,Quality management
+CERT034,SUP017,Makalot Industrial,ISO 14001,Valid,2027-06-30,Environmental management
+CERT035,SUP018,Hansae Co.,ISO 9001,Missing,,Quality management
+CERT036,SUP018,Hansae Co.,ISO 14001,Valid,2027-06-30,Environmental management
+CERT037,SUP019,Luen Thai Holdings,ISO 9001,Valid,2027-12-31,Quality management
+CERT038,SUP019,Luen Thai Holdings,ISO 14001,Expired,2025-12-31,Environmental management
+CERT039,SUP020,Esquel Group,ISO 9001,Valid,2027-12-31,Quality management
+CERT040,SUP020,Esquel Group,ISO 14001,Valid,2027-06-30,Environmental management

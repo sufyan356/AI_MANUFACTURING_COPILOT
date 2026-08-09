@@ -1,0 +1,6 @@
+requirement_id,product,required_quantity,max_lead_time_days,iso_required,max_defect_rate_pct,notes
+REQ001,Running Shoes,10000,30,Yes,2.0,Standard production
+REQ002,Safety Shoes,8000,35,Yes,1.5,Industrial safety footwear
+REQ003,Sports Sneakers,15000,28,Yes,1.8,Performance footwear
+REQ004,Casual Shoes,5000,25,No,2.5,General consumer footwear
+REQ005,School Shoes,12000,32,Yes,2.0,School footwear program

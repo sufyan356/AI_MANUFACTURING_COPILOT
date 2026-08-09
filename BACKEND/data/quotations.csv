@@ -1,0 +1,61 @@
+quotation_id,supplier_id,supplier_name,quote_date,quantity,currency,unit_price,tooling_cost,freight_cost,duty_pct,payment_terms,incoterm
+QT001,SUP001,Forward Sports,2026-07-15,5000,USD,11.2,500,650,5.0,30% advance / 70% before shipment,FOB
+QT002,SUP001,Forward Sports,2026-08-15,10000,USD,10.98,500,650,5.0,50% advance / 50% before shipment,FOB
+QT003,SUP001,Forward Sports,2026-09-15,20000,USD,10.75,500,650,5.0,Net 30,FOB
+QT004,SUP002,Service Industries Limited,2026-07-15,5000,USD,10.1,525,680,5.0,30% advance / 70% before shipment,FOB
+QT005,SUP002,Service Industries Limited,2026-08-15,10000,USD,9.9,525,680,5.0,50% advance / 50% before shipment,FOB
+QT006,SUP002,Service Industries Limited,2026-09-15,20000,USD,9.7,525,680,5.0,Net 30,FOB
+QT007,SUP003,Bata Pakistan,2026-07-15,5000,USD,10.8,550,710,5.0,30% advance / 70% before shipment,FOB
+QT008,SUP003,Bata Pakistan,2026-08-15,10000,USD,10.58,550,710,5.0,50% advance / 50% before shipment,FOB
+QT009,SUP003,Bata Pakistan,2026-09-15,20000,USD,10.37,550,710,5.0,Net 30,FOB
+QT010,SUP004,Interloop Limited,2026-07-15,5000,USD,11.0,575,740,5.0,30% advance / 70% before shipment,FOB
+QT011,SUP004,Interloop Limited,2026-08-15,10000,USD,10.78,575,740,5.0,50% advance / 50% before shipment,FOB
+QT012,SUP004,Interloop Limited,2026-09-15,20000,USD,10.56,575,740,5.0,Net 30,FOB
+QT013,SUP005,Sapphire Textile Mills,2026-07-15,5000,USD,10.6,600,770,5.0,30% advance / 70% before shipment,FOB
+QT014,SUP005,Sapphire Textile Mills,2026-08-15,10000,USD,10.39,600,770,5.0,50% advance / 50% before shipment,FOB
+QT015,SUP005,Sapphire Textile Mills,2026-09-15,20000,USD,10.18,600,770,5.0,Net 30,FOB
+QT016,SUP006,Masood Textile Mills,2026-07-15,5000,USD,10.9,625,800,5.0,30% advance / 70% before shipment,FOB
+QT017,SUP006,Masood Textile Mills,2026-08-15,10000,USD,10.68,625,800,5.0,50% advance / 50% before shipment,FOB
+QT018,SUP006,Masood Textile Mills,2026-09-15,20000,USD,10.46,625,800,5.0,Net 30,FOB
+QT019,SUP007,Nishat Mills,2026-07-15,5000,USD,10.3,650,830,5.0,30% advance / 70% before shipment,FOB
+QT020,SUP007,Nishat Mills,2026-08-15,10000,USD,10.09,650,830,5.0,50% advance / 50% before shipment,FOB
+QT021,SUP007,Nishat Mills,2026-09-15,20000,USD,9.89,650,830,5.0,Net 30,FOB
+QT022,SUP008,Crescent Bahuman,2026-07-15,5000,USD,11.4,675,860,5.0,30% advance / 70% before shipment,FOB
+QT023,SUP008,Crescent Bahuman,2026-08-15,10000,USD,11.17,675,860,5.0,50% advance / 50% before shipment,FOB
+QT024,SUP008,Crescent Bahuman,2026-09-15,20000,USD,10.94,675,860,5.0,Net 30,FOB
+QT025,SUP009,Chenab Limited,2026-07-15,5000,USD,10.7,700,890,5.0,30% advance / 70% before shipment,FOB
+QT026,SUP009,Chenab Limited,2026-08-15,10000,USD,10.49,700,890,5.0,50% advance / 50% before shipment,FOB
+QT027,SUP009,Chenab Limited,2026-09-15,20000,USD,10.27,700,890,5.0,Net 30,FOB
+QT028,SUP010,Gul Ahmed Textile Mills,2026-07-15,5000,USD,10.5,725,920,5.0,30% advance / 70% before shipment,FOB
+QT029,SUP010,Gul Ahmed Textile Mills,2026-08-15,10000,USD,10.29,725,920,5.0,50% advance / 50% before shipment,FOB
+QT030,SUP010,Gul Ahmed Textile Mills,2026-09-15,20000,USD,10.08,725,920,5.0,Net 30,FOB
+QT031,SUP011,PT Pan Brothers,2026-07-15,5000,USD,9.8,750,950,7.5,30% advance / 70% before shipment,FOB
+QT032,SUP011,PT Pan Brothers,2026-08-15,10000,USD,9.6,750,950,7.5,50% advance / 50% before shipment,FOB
+QT033,SUP011,PT Pan Brothers,2026-09-15,20000,USD,9.41,750,950,7.5,Net 30,FOB
+QT034,SUP012,Yue Yuen Industrial,2026-07-15,5000,USD,9.4,775,1130,7.5,30% advance / 70% before shipment,FOB
+QT035,SUP012,Yue Yuen Industrial,2026-08-15,10000,USD,9.21,775,1130,7.5,50% advance / 50% before shipment,FOB
+QT036,SUP012,Yue Yuen Industrial,2026-09-15,20000,USD,9.02,775,1130,7.5,Net 30,FOB
+QT037,SUP013,Pou Chen Corporation,2026-07-15,5000,USD,9.6,800,1010,5.0,30% advance / 70% before shipment,FOB
+QT038,SUP013,Pou Chen Corporation,2026-08-15,10000,USD,9.41,800,1010,5.0,50% advance / 50% before shipment,FOB
+QT039,SUP013,Pou Chen Corporation,2026-09-15,20000,USD,9.22,800,1010,5.0,Net 30,FOB
+QT040,SUP014,Huali Industrial,2026-07-15,5000,USD,9.2,825,1190,7.5,30% advance / 70% before shipment,FOB
+QT041,SUP014,Huali Industrial,2026-08-15,10000,USD,9.02,825,1190,7.5,50% advance / 50% before shipment,FOB
+QT042,SUP014,Huali Industrial,2026-09-15,20000,USD,8.83,825,1190,7.5,Net 30,FOB
+QT043,SUP015,Eclat Textile,2026-07-15,5000,USD,10.0,850,1070,5.0,30% advance / 70% before shipment,FOB
+QT044,SUP015,Eclat Textile,2026-08-15,10000,USD,9.8,850,1070,5.0,50% advance / 50% before shipment,FOB
+QT045,SUP015,Eclat Textile,2026-09-15,20000,USD,9.6,850,1070,5.0,Net 30,FOB
+QT046,SUP016,Shenzhou International,2026-07-15,5000,USD,9.0,875,1250,7.5,30% advance / 70% before shipment,FOB
+QT047,SUP016,Shenzhou International,2026-08-15,10000,USD,8.82,875,1250,7.5,50% advance / 50% before shipment,FOB
+QT048,SUP016,Shenzhou International,2026-09-15,20000,USD,8.64,875,1250,7.5,Net 30,FOB
+QT049,SUP017,Makalot Industrial,2026-07-15,5000,USD,9.7,900,1130,5.0,30% advance / 70% before shipment,FOB
+QT050,SUP017,Makalot Industrial,2026-08-15,10000,USD,9.51,900,1130,5.0,50% advance / 50% before shipment,FOB
+QT051,SUP017,Makalot Industrial,2026-09-15,20000,USD,9.31,900,1130,5.0,Net 30,FOB
+QT052,SUP018,Hansae Co.,2026-07-15,5000,USD,9.9,925,1160,5.0,30% advance / 70% before shipment,FOB
+QT053,SUP018,Hansae Co.,2026-08-15,10000,USD,9.7,925,1160,5.0,50% advance / 50% before shipment,FOB
+QT054,SUP018,Hansae Co.,2026-09-15,20000,USD,9.5,925,1160,5.0,Net 30,FOB
+QT055,SUP019,Luen Thai Holdings,2026-07-15,5000,USD,10.2,950,1190,5.0,30% advance / 70% before shipment,FOB
+QT056,SUP019,Luen Thai Holdings,2026-08-15,10000,USD,10.0,950,1190,5.0,50% advance / 50% before shipment,FOB
+QT057,SUP019,Luen Thai Holdings,2026-09-15,20000,USD,9.79,950,1190,5.0,Net 30,FOB
+QT058,SUP020,Esquel Group,2026-07-15,5000,USD,9.5,975,1220,5.0,30% advance / 70% before shipment,FOB
+QT059,SUP020,Esquel Group,2026-08-15,10000,USD,9.31,975,1220,5.0,50% advance / 50% before shipment,FOB
+QT060,SUP020,Esquel Group,2026-09-15,20000,USD,9.12,975,1220,5.0,Net 30,FOB
