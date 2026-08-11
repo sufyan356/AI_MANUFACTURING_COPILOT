@@ -85,32 +85,20 @@ def document_to_context_chunk(
     Convert one LangChain Document into a PostgreSQL
     ContextChunks SQLAlchemy object.
     """
-
+    print("================================================")
+    print("DOCUMENT METADATA --->", document.metadata)
+    print("================================================")
+    
     metadata = document.metadata
 
-    file_name = metadata.get(
-        "file_name"
-    )
-
-    file_type = metadata.get(
-        "file_type"
-    )
-
-    page_number = metadata.get(
-        "page_number"
-    )
-
-    chunk_index = metadata.get(
-        "chunk_index"
-    )
-
-    doc_id = create_doc_id(
-        document
-    )
-
-    chunk_id = create_chunk_id(
-        document
-    )
+    file_name = metadata.get("file_name")
+    file_type = metadata.get("file_type")
+    page_number = metadata.get("page_number")
+    chunk_index = metadata.get("chunk_index")
+    supplier_name=metadata.get("supplier_name",""),
+    supplier_id = metadata.get("supplier_id","")    
+    doc_id = create_doc_id(document)
+    chunk_id = create_chunk_id(document)
 
     context_chunk = ContextChunks(
         doc_id=doc_id,
@@ -124,8 +112,8 @@ def document_to_context_chunk(
         chunk_text=document.page_content,
 
         # We intentionally do not infer supplier information.
-        supplier_name=None,
-
+        supplier_name=supplier_name,
+        supplier_id=supplier_id,
         file_name=file_name,
         file_type=file_type,
         page_number=page_number,
@@ -269,6 +257,11 @@ def run_ingestion() -> int:
         f"Normalized documents: "
         f"{len(normalized_documents)}"
     )
+    for document in normalized_documents:
+        print(
+            f"Supplier ID: {document.metadata.get('supplier_id')} | "
+            f"Supplier Name: {document.metadata.get('supplier_name')}"
+        )
 
     # --------------------------------------------------------
     # STEP 3: CHUNK

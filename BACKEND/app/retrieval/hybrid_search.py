@@ -326,6 +326,10 @@ def bm25_search(
 
             "doc_id": chunk.doc_id,
 
+            "supplier_id": (
+                chunk.supplier_id
+                or "Unknown"
+            ),
             "supplier_name": (
                 chunk.supplier_name
                 or "Unknown"
@@ -382,8 +386,12 @@ def bm25_search(
         )
 
         print(
-            f"Supplier    : "
+            f"Supplier Name    : "
             f"{chunk.supplier_name or 'N/A'}"
+        )
+        print(
+            f"Supplier ID    : "
+            f"{chunk.supplier_id or 'N/A'}"
         )
 
         print(

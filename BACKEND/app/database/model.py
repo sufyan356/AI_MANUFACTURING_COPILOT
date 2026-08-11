@@ -87,7 +87,7 @@ class ContextChunks(Base):
         index=True,
         nullable=True,
     )
-
+    supplier_id = Column(String, nullable=True)
     chunk_text = Column(Text, nullable=False)
 
     supplier_name = Column(String, index=True)
