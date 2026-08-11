@@ -12,7 +12,7 @@ import requests
 # BACKEND CONFIGURATION
 # ============================================================
 
-BACKEND_URL = "http://127.0.0.1:8000"
+BACKEND_URL = "https://sofsticahackathon-production.up.railway.app"
 
 QUERY_ENDPOINT = f"{BACKEND_URL}/api/query"
 HEALTH_ENDPOINT = f"{BACKEND_URL}/api/health"
@@ -70,7 +70,7 @@ def query_manufacturing(user_query: str) -> dict:
         raise RuntimeError(
             "Unable to connect to the FastAPI backend. "
             "Make sure the backend is running on "
-            "http://127.0.0.1:8000."
+            "https://sofsticahackathon-production.up.railway.app"
         ) from exc
 
     except requests.Timeout as exc:
