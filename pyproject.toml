@@ -19,7 +19,6 @@ dependencies = [
     "pandas>=3.0.5",
     "passlib>=1.7.4",
     "pinecone>=9.1.0",
-    "psycopg2>=2.9.12",
     "psycopg[binary]>=3.3.4",
     "pydantic[email]>=2.13.4",
     "pyjwt>=2.13.0",
