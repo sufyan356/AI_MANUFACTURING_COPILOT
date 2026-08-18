@@ -8,16 +8,16 @@
                 #                          │
                 #                          ▼
                 #               ┌──────────────────────┐
-                #               │ REQUIREMENT PARSER   │
-                #               │        NODE          │
-                #               │                      │
-                #               │ Product = Athletic   │
-                #               │           Shoes      │
-                #               │ Quantity = 10,000    │
-                #               │ Max Lead Time = ?    │
-                #               │ ISO Required = ?     │
-                #               │ Max Defect Rate = ?  │
-                #               └──────────┬───────────┘
+                #               │ REQUIREMENT PARSER     │
+                #               │        NODE            │
+                #               │                        │
+                #               │ Product = Athletic     │
+                #               │           Shoes        │
+                #               │ Quantity = 10,000      │
+                #               │ Max Lead Time=optional │
+                #               │ ISO Required =optional │
+                #               │Max Defect Rate=optional│
+                #               └──────────┬───────────-- ┘
                 #                          │
                 #                          ▼
                 #               ┌──────────────────────┐

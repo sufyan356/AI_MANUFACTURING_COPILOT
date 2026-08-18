@@ -1,60 +1,143 @@
-# BACKEND/app/retriever/reranker.py
+# BACKEND/app/retrieval/reranker.py
 
-from typing import List
-
+from typing import List, Optional, Set, Tuple
 from langchain_core.documents import Document
-from sentence_transformers import CrossEncoder
-
-
-# ============================================================
-# CONFIGURATION
-# ============================================================
+from ..model_config.rerank_model import get_reranker_model
+from ..config import RERANKER_MODEL
 
 DEFAULT_TOP_K = 3
 
-# Good general-purpose CrossEncoder for semantic reranking.
-DEFAULT_RERANKER_MODEL = (
-    "cross-encoder/ms-marco-MiniLM-L-6-v2"
-)
+# ============================================================
+# DOCUMENT IDENTITY
+# ============================================================
+
+def _get_document_identity(
+    document: Document,
+) -> str:
+    """
+    Return a stable identity for a retrieved document.
+
+    Priority:
+
+        1. chunk_id
+        2. file_name + page
+        3. supplier_id + file_name
+        4. page_content hash
+
+    This prevents BM25 and Pinecone from returning the
+    exact same evidence twice.
+    """
+
+    metadata = document.metadata
+
+    chunk_id = metadata.get(
+        "chunk_id"
+    )
+
+    if chunk_id:
+        return f"chunk::{chunk_id}"
+
+    file_name = metadata.get(
+        "file_name"
+    )
+
+    page = metadata.get(
+        "page"
+    )
+
+    if file_name and page:
+        return (
+            f"file_page::{file_name}::{page}"
+        )
+
+    supplier_id = metadata.get(
+        "supplier_id"
+    )
+
+    if supplier_id and file_name:
+        return (
+            f"supplier_file::{supplier_id}::{file_name}"
+        )
+
+    return (
+        "content::"
+        + str(hash(document.page_content))
+    )
 
 
 # ============================================================
-# LOAD RERANKER MODEL
+# SUPPLIER IDENTITY
 # ============================================================
 
-_reranker_model = None
-
-
-def get_reranker_model() -> CrossEncoder:
+def _get_supplier_identity(
+    document: Document,
+) -> str:
     """
-    Load and cache the CrossEncoder reranker model.
+    Return supplier identity.
 
-    The model is loaded only once during the application
-    lifetime and reused for subsequent queries.
+    Used to prevent the final Top-K from containing
+    multiple documents from the same supplier.
     """
 
-    global _reranker_model
+    metadata = document.metadata
 
-    if _reranker_model is None:
+    supplier_id = metadata.get(
+        "supplier_id"
+    )
 
-        print("\n" + "=" * 70)
-        print("LOADING CROSS-ENCODER RERANKER")
-        print("=" * 70)
+    if supplier_id:
+        return str(supplier_id)
 
-        print(
-            f"\nModel: "
-            f"{DEFAULT_RERANKER_MODEL}"
+    supplier_name = metadata.get(
+        "supplier_name"
+    )
+
+    if supplier_name:
+        return str(supplier_name)
+
+    return _get_document_identity(
+        document
+    )
+
+
+# ============================================================
+# DEDUPLICATE RETRIEVED DOCUMENTS
+# ============================================================
+
+def deduplicate_documents(
+    documents: List[Document],
+) -> List[Document]:
+    """
+    Remove duplicate evidence documents.
+
+    BM25 and Pinecone can retrieve the same chunk.
+    We keep the first occurrence while preserving
+    all original metadata.
+    """
+
+    if not documents:
+        return []
+
+    unique_documents = []
+
+    seen: Set[str] = set()
+
+    for document in documents:
+
+        identity = _get_document_identity(
+            document
         )
 
-        _reranker_model = CrossEncoder(
-            DEFAULT_RERANKER_MODEL
+        if identity in seen:
+            continue
+
+        seen.add(identity)
+
+        unique_documents.append(
+            document
         )
 
-        print(
-            "CrossEncoder loaded successfully."
-        )
-
-    return _reranker_model
+    return unique_documents
 
 
 # ============================================================
@@ -65,25 +148,37 @@ def rerank_documents(
     query: str,
     documents: List[Document],
     top_k: int = DEFAULT_TOP_K,
+    unique_suppliers: bool = True,
 ) -> List[Document]:
     """
     Rerank hybrid-retrieved documents using a CrossEncoder.
 
-    Flow:
+    Pipeline:
 
         User Query
-             ↓
+             |
+             v
         Hybrid Search
-             ↓
-        BM25 + Pinecone
-             ↓
-        Candidate Documents
-             ↓
+             |
+             +------ BM25
+             |
+             +------ Pinecone
+             |
+             v
+        Deduplication
+             |
+             v
         CrossEncoder
-             ↓
-        Re-ranked Documents
-             ↓
-        Top-K
+             |
+             v
+        Relevance Scores
+             |
+             v
+        Supplier Diversity Filter
+             |
+             v
+        Final Top-K Evidence
+
 
     Args:
         query:
@@ -93,11 +188,15 @@ def rerank_documents(
             Documents returned by hybrid_search().
 
         top_k:
-            Number of final documents to return.
+            Number of final documents.
+
+        unique_suppliers:
+            If True, only one document per supplier is
+            returned in the final Top-K.
 
     Returns:
         List[Document]
-        Documents sorted by CrossEncoder relevance score.
+        Re-ranked and deduplicated documents.
     """
 
     # ========================================================
@@ -124,6 +223,10 @@ def rerank_documents(
 
         return []
 
+    # ========================================================
+    # HEADER
+    # ========================================================
+
     print("\n" + "=" * 70)
     print("CROSS-ENCODER RERANKING")
     print("=" * 70)
@@ -133,7 +236,7 @@ def rerank_documents(
     )
 
     print(
-        f"Candidate documents: "
+        f"Input candidate documents: "
         f"{len(documents)}"
     )
 
@@ -142,19 +245,64 @@ def rerank_documents(
         f"{top_k}"
     )
 
+    print(
+        f"Unique suppliers required: "
+        f"{unique_suppliers}"
+    )
+
     # ========================================================
-    # STEP 1: PREPARE QUERY-DOCUMENT PAIRS
+    # STEP 1: DEDUPLICATE HYBRID RESULTS
     # ========================================================
 
     print(
-        "\n## PREPARING QUERY-DOCUMENT PAIRS"
+        "\n## STEP 1: DEDUPLICATING HYBRID RESULTS"
+    )
+
+    unique_documents = deduplicate_documents(
+        documents
+    )
+
+    print(
+        f"Original candidates : "
+        f"{len(documents)}"
+    )
+
+    print(
+        f"Unique evidence     : "
+        f"{len(unique_documents)}"
+    )
+
+    removed_duplicates = (
+        len(documents)
+        - len(unique_documents)
+    )
+
+    print(
+        f"Duplicates removed  : "
+        f"{removed_duplicates}"
+    )
+
+    if not unique_documents:
+
+        print(
+            "\nNo unique documents available."
+        )
+
+        return []
+
+    # ========================================================
+    # STEP 2: PREPARE QUERY-DOCUMENT PAIRS
+    # ========================================================
+
+    print(
+        "\n## STEP 2: PREPARING QUERY-DOCUMENT PAIRS"
     )
 
     pairs = []
 
     valid_documents = []
 
-    for document in documents:
+    for document in unique_documents:
 
         text = (
             document.page_content
@@ -192,23 +340,21 @@ def rerank_documents(
     )
 
     # ========================================================
-    # STEP 2: LOAD CROSS-ENCODER
+    # STEP 3: LOAD CROSS-ENCODER
     # ========================================================
 
     print(
-        "\n## LOADING CROSS-ENCODER"
+        "\n## STEP 3: LOADING CROSS-ENCODER"
     )
 
-    reranker_model = (
-        get_reranker_model()
-    )
+    reranker_model = get_reranker_model()
 
     # ========================================================
-    # STEP 3: PREDICT RELEVANCE SCORES
+    # STEP 4: CALCULATE RELEVANCE SCORES
     # ========================================================
 
     print(
-        "\n## CALCULATING RELEVANCE SCORES"
+        "\n## STEP 4: CALCULATING RELEVANCE SCORES"
     )
 
     try:
@@ -229,10 +375,16 @@ def rerank_documents(
     )
 
     # ========================================================
-    # STEP 4: COMBINE DOCUMENTS + SCORES
+    # STEP 5: ATTACH RERANKER SCORES
     # ========================================================
 
-    scored_documents = []
+    print(
+        "\n## STEP 5: ATTACHING RERANKER SCORES"
+    )
+
+    scored_documents: List[
+        Tuple[Document, float]
+    ] = []
 
     for document, score in zip(
         valid_documents,
@@ -241,14 +393,13 @@ def rerank_documents(
 
         score = float(score)
 
-        # ----------------------------------------------------
-        # Copy metadata so the original Document metadata
-        # is not unexpectedly modified.
-        # ----------------------------------------------------
-
         metadata = dict(
             document.metadata
         )
+
+        # ----------------------------------------------------
+        # Preserve existing retrieval information
+        # ----------------------------------------------------
 
         metadata[
             "reranker_score"
@@ -256,7 +407,11 @@ def rerank_documents(
 
         metadata[
             "reranker_model"
-        ] = DEFAULT_RERANKER_MODEL
+        ] = RERANKER_MODEL
+
+        # ----------------------------------------------------
+        # Create a new Document
+        # ----------------------------------------------------
 
         reranked_document = Document(
             page_content=document.page_content,
@@ -271,11 +426,11 @@ def rerank_documents(
         )
 
     # ========================================================
-    # STEP 5: SORT BY SCORE
+    # STEP 6: SORT BY CROSS-ENCODER SCORE
     # ========================================================
 
     print(
-        "\n## SORTING DOCUMENTS"
+        "\n## STEP 6: SORTING BY RELEVANCE"
     )
 
     scored_documents.sort(
@@ -284,24 +439,7 @@ def rerank_documents(
     )
 
     # ========================================================
-    # STEP 6: SELECT TOP-K
-    # ========================================================
-
-    final_top_k = min(
-        top_k,
-        len(scored_documents),
-    )
-
-    final_documents = [
-        document
-        for document, score
-        in scored_documents[
-            :final_top_k
-        ]
-    ]
-
-    # ========================================================
-    # TERMINAL OUTPUT
+    # STEP 7: SHOW ALL RERANKED CANDIDATES
     # ========================================================
 
     print(
@@ -309,7 +447,126 @@ def rerank_documents(
     )
 
     print(
-        "## RERANKED RESULTS"
+        "## ALL RERANKED CANDIDATES"
+    )
+
+    print(
+        "-" * 70
+    )
+
+    for rank, (
+        document,
+        score,
+    ) in enumerate(
+        scored_documents,
+        start=1,
+    ):
+
+        supplier_id = document.metadata.get(
+            "supplier_id",
+            "N/A",
+        )
+
+        supplier_name = document.metadata.get(
+            "supplier_name",
+            "N/A",
+        )
+
+        retrieval_source = document.metadata.get(
+            "retrieval_source",
+            "N/A",
+        )
+
+        print(
+            f"\nCandidate {rank}"
+        )
+
+        print(
+            f"Reranker Score : "
+            f"{score:.6f}"
+        )
+
+        print(
+            f"Supplier ID    : "
+            f"{supplier_id}"
+        )
+
+        print(
+            f"Supplier Name  : "
+            f"{supplier_name}"
+        )
+
+        print(
+            f"Retrieval Source: "
+            f"{retrieval_source}"
+        )
+
+    # ========================================================
+    # STEP 8: SUPPLIER DIVERSITY FILTER
+    # ========================================================
+
+    print(
+        "\n## STEP 7: APPLYING FINAL EVIDENCE FILTER"
+    )
+
+    final_documents: List[Document] = []
+
+    seen_suppliers: Set[str] = set()
+
+    skipped_supplier_duplicates = 0
+
+    for document, score in scored_documents:
+
+        if len(final_documents) >= top_k:
+            break
+
+        supplier_identity = (
+            _get_supplier_identity(
+                document
+            )
+        )
+
+        # ----------------------------------------------------
+        # One evidence document per supplier
+        # ----------------------------------------------------
+
+        if (
+            unique_suppliers
+            and supplier_identity in seen_suppliers
+        ):
+
+            skipped_supplier_duplicates += 1
+
+            continue
+
+        seen_suppliers.add(
+            supplier_identity
+        )
+
+        final_documents.append(
+            document
+        )
+
+    print(
+        f"Final evidence documents: "
+        f"{len(final_documents)}"
+    )
+
+    print(
+        f"Supplier duplicates skipped: "
+        f"{skipped_supplier_duplicates}"
+    )
+
+    # ========================================================
+    # STEP 9: FINAL RESULTS
+    # ========================================================
+
+    print(
+        "\n" + "-" * 70
+    )
+
+    print(
+        "## FINAL RERANKED RESULTS"
     )
 
     print(
@@ -336,8 +593,18 @@ def rerank_documents(
             "N/A",
         )
 
+        retrieval_source = document.metadata.get(
+            "retrieval_source",
+            "N/A",
+        )
+
         file_name = document.metadata.get(
             "file_name",
+            "N/A",
+        )
+
+        page = document.metadata.get(
+            "page",
             "N/A",
         )
 
@@ -366,13 +633,23 @@ def rerank_documents(
         )
 
         print(
-            f"Chunk ID       : "
-            f"{chunk_id}"
+            f"Retrieval Source: "
+            f"{retrieval_source}"
         )
 
         print(
             f"File Name      : "
             f"{file_name}"
+        )
+
+        print(
+            f"Page           : "
+            f"{page}"
+        )
+
+        print(
+            f"Chunk ID       : "
+            f"{chunk_id}"
         )
 
         text_preview = (
@@ -381,10 +658,10 @@ def rerank_documents(
             .strip()
         )
 
-        if len(text_preview) > 250:
+        if len(text_preview) > 300:
 
             text_preview = (
-                text_preview[:250]
+                text_preview[:300]
                 + "..."
             )
 
@@ -420,6 +697,11 @@ def rerank_documents(
     )
 
     print(
+        f"Unique evidence        : "
+        f"{len(unique_documents)}"
+    )
+
+    print(
         f"Valid candidates       : "
         f"{len(valid_documents)}"
     )
@@ -430,12 +712,197 @@ def rerank_documents(
     )
 
     print(
+        f"Unique suppliers       : "
+        f"{len(seen_suppliers)}"
+    )
+
+    print(
         f"Reranker model         : "
-        f"{DEFAULT_RERANKER_MODEL}"
+        f"{RERANKER_MODEL}"
+    )
+
+    print(
+        f"Supplier diversity     : "
+        f"{unique_suppliers}"
     )
 
     print(
         "\n" + "=" * 70
+    )
+
+    return final_documents
+
+
+# ============================================================
+# RETRIEVE + RERANK PIPELINE
+# ============================================================
+
+def retrieve_and_rerank(
+    query: str,
+    eligible_supplier_ids: Optional[List[str]] = None,
+    bm25_top_k: int = 5,
+    pinecone_top_k: int = 5,
+    rerank_top_k: int = DEFAULT_TOP_K,
+) -> List[Document]:
+    """
+    Complete retrieval pipeline.
+
+        Query
+          |
+          v
+        Hybrid Search
+          |
+          +---- BM25
+          |
+          +---- Pinecone
+          |
+          v
+        Supplier Filter
+          |
+          v
+        Deduplication
+          |
+          v
+        CrossEncoder
+          |
+          v
+        Final Evidence
+
+    eligible_supplier_ids:
+        Optional list of suppliers that have already passed
+        hard business/database constraints.
+
+    Example:
+
+        [
+            "SUP001",
+            "SUP003",
+            "SUP004",
+            "SUP005",
+            "SUP006",
+        ]
+    """
+
+    # Import here to avoid circular import problems
+    # when this module is imported by hybrid_search.py.
+    from BACKEND.app.retrieval.hybrid_search import (
+        hybrid_search,
+    )
+
+    if not query or not query.strip():
+
+        raise ValueError(
+            "Query cannot be empty."
+        )
+
+    print("\n" + "=" * 70)
+    print("RETRIEVE + RERANK PIPELINE")
+    print("=" * 70)
+
+    print(
+        f"\nQuery: {query}"
+    )
+
+    if eligible_supplier_ids:
+
+        print(
+            "\nEligible suppliers:"
+        )
+
+        for supplier_id in eligible_supplier_ids:
+
+            print(
+                f"  - {supplier_id}"
+            )
+
+    else:
+
+        print(
+            "\nEligible suppliers:"
+        )
+
+        print(
+            "  - None supplied"
+        )
+
+    # ========================================================
+    # STEP 1: HYBRID SEARCH
+    # ========================================================
+
+    print("\n" + "#" * 70)
+    print("# STEP 1: HYBRID RETRIEVAL")
+    print("#" * 70)
+
+    candidate_documents = hybrid_search(
+        query=query,
+        bm25_top_k=bm25_top_k,
+        pinecone_top_k=pinecone_top_k,
+        eligible_supplier_ids=eligible_supplier_ids,
+    )
+
+    print(
+        f"\nHybrid candidates: "
+        f"{len(candidate_documents)}"
+    )
+
+    # ========================================================
+    # STEP 2: RERANK
+    # ========================================================
+
+    print("\n" + "#" * 70)
+    print("# STEP 2: CROSS-ENCODER RERANKING")
+    print("#" * 70)
+
+    final_documents = rerank_documents(
+        query=query,
+        documents=candidate_documents,
+        top_k=rerank_top_k,
+        unique_suppliers=True,
+    )
+
+    # ========================================================
+    # PIPELINE SUMMARY
+    # ========================================================
+
+    print(
+        "\n" + "=" * 70
+    )
+
+    print(
+        "RETRIEVE + RERANK SUMMARY"
+    )
+
+    print(
+        "=" * 70
+    )
+
+    print(
+        f"Query               : "
+        f"{query}"
+    )
+
+    print(
+        f"Eligible suppliers  : "
+        f"{len(eligible_supplier_ids or [])}"
+    )
+
+    print(
+        f"Hybrid candidates   : "
+        f"{len(candidate_documents)}"
+    )
+
+    print(
+        f"Final evidence      : "
+        f"{len(final_documents)}"
+    )
+
+    print(
+        "Pipeline            : "
+        "BM25 + Pinecone + CrossEncoder"
+    )
+
+    print(
+        "=" * 70
     )
 
     return final_documents
@@ -453,13 +920,14 @@ def rerank_text(
     """
     Convenience helper.
 
-    Returns only the text from the final reranked documents.
+    Returns only the text from final reranked documents.
     """
 
     reranked_documents = rerank_documents(
         query=query,
         documents=documents,
         top_k=top_k,
+        unique_suppliers=True,
     )
 
     return [
@@ -475,16 +943,8 @@ def rerank_text(
 
 if __name__ == "__main__":
 
-    from BACKEND.app.retrieval.hybrid_search import (
-        hybrid_search,
-    )
-
     print("\n" + "=" * 70)
-
-    print(
-        "MANUFACTURING RERANKER TEST"
-    )
-
+    print("MANUFACTURING RERANKER TEST")
     print("=" * 70)
 
     # --------------------------------------------------------
@@ -497,41 +957,46 @@ if __name__ == "__main__":
     )
 
     # --------------------------------------------------------
-    # STEP 1: Hybrid retrieval
+    # These IDs represent suppliers that have already
+    # passed the structured/hard business constraints.
+    #
+    # In your actual LangGraph pipeline these should come
+    # from your structured PostgreSQL filtering node.
     # --------------------------------------------------------
 
+    eligible_supplier_ids = [
+        "SUP001",
+        "SUP003",
+        "SUP004",
+        "SUP005",
+        "SUP006",
+    ]
+
     print(
-        "\n## STEP 1: HYBRID RETRIEVAL"
+        "\nEligible suppliers:"
     )
 
-    candidate_documents = hybrid_search(
+    for supplier_id in eligible_supplier_ids:
+
+        print(
+            f"  - {supplier_id}"
+        )
+
+    # --------------------------------------------------------
+    # COMPLETE RETRIEVE + RERANK PIPELINE
+    # --------------------------------------------------------
+
+    final_documents = retrieve_and_rerank(
         query=test_query,
+        eligible_supplier_ids=eligible_supplier_ids,
         bm25_top_k=5,
         pinecone_top_k=5,
+        rerank_top_k=3,
     )
 
-    print(
-        f"\nHybrid candidates: "
-        f"{len(candidate_documents)}"
-    )
-
-    # --------------------------------------------------------
-    # STEP 2: CrossEncoder reranking
-    # --------------------------------------------------------
-
-    print(
-        "\n## STEP 2: CROSS-ENCODER RERANKING"
-    )
-
-    final_documents = rerank_documents(
-        query=test_query,
-        documents=candidate_documents,
-        top_k=3,
-    )
-
-    # --------------------------------------------------------
-    # FINAL RESULTS
-    # --------------------------------------------------------
+    # ========================================================
+    # FINAL DOCUMENTS
+    # ========================================================
 
     print(
         "\n" + "=" * 70
@@ -587,8 +1052,18 @@ if __name__ == "__main__":
             )
 
             print(
+                f"Page: "
+                f"{document.metadata.get('page', 'N/A')}"
+            )
+
+            print(
                 f"Chunk ID: "
                 f"{document.metadata.get('chunk_id', 'N/A')}"
+            )
+
+            print(
+                f"Retrieval Source: "
+                f"{document.metadata.get('retrieval_source', 'N/A')}"
             )
 
             print(

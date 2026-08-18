@@ -163,13 +163,16 @@ class Supplier(Base):
     )
 
     country = Column(String)
-
     city = Column(String)
 
+    product = Column(
+        String,
+        index=True,
+        nullable=False,
+    )
+
     annual_capacity_units = Column(Integer)
-
     minimum_order_quantity = Column(Integer)
-
     lead_time_days = Column(Integer)
 
     manufacturing_capability = Column(Text)

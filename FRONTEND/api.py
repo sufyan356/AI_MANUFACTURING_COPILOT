@@ -12,7 +12,12 @@ import requests
 # BACKEND CONFIGURATION
 # ============================================================
 
-BACKEND_URL = "https://sofsticahackathon-production.up.railway.app"
+import os
+
+BACKEND_URL = os.getenv(
+    "BACKEND_URL",
+    "http://127.0.0.1:8000",
+)
 
 QUERY_ENDPOINT = f"{BACKEND_URL}/api/query"
 HEALTH_ENDPOINT = f"{BACKEND_URL}/api/health"
@@ -43,12 +48,27 @@ def check_backend_health() -> bool:
 # MANUFACTURING QUERY
 # ============================================================
 
-def query_manufacturing(user_query: str) -> dict:
+def query_manufacturing(
+    user_query: str,
+    conversation_history: list | None = None,
+) -> dict:
     """
     Send a manufacturing query to FastAPI.
 
     Args:
         user_query: User's natural-language question.
+        conversation_history: Prior turns in this conversation,
+            oldest first, each shaped like:
+
+                {"role": "user", "content": "..."}
+                {"role": "assistant", "content": "..."}
+
+            Pass the turns accumulated so far when the backend
+            previously asked a clarifying question (i.e. the
+            last response had "requirements_complete": False),
+            so the requirement parser can combine information
+            given across multiple messages. Omit or pass None
+            for a fresh, single-turn query.
 
     Returns:
         Backend JSON response.
@@ -56,6 +76,7 @@ def query_manufacturing(user_query: str) -> dict:
 
     payload = {
         "query": user_query,
+        "conversation_history": conversation_history or [],
     }
 
     try:

@@ -1,22 +1,15 @@
-# BACKEND/app/retriever/hybrid_search.py
+# BACKEND/app/retrieval/hybrid_search.py
 
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 from rank_bm25 import BM25Okapi
-
 from langchain_core.documents import Document
 
 from BACKEND.app.database.connection import SessionLocal
 from BACKEND.app.database.model import ContextChunks
-
-from BACKEND.app.model_config.embedding import (
-    get_embedding_model,
-)
-
-from BACKEND.app.model_config.pinecone_index import (
-    get_pinecone_index,
-)
+from BACKEND.app.model_config.embedding import get_embedding_model
+from BACKEND.app.model_config.pinecone_index import get_pinecone_index
 
 
 # ============================================================
@@ -36,17 +29,6 @@ def _get_match_value(
     field: str,
     default: Any = None,
 ) -> Any:
-    """
-    Safely read a field from a Pinecone response.
-
-    Supports both:
-        - object-style responses
-        - dictionary-style responses
-    """
-
-    # --------------------------------------------------------
-    # Object style
-    # --------------------------------------------------------
 
     value = getattr(
         match,
@@ -56,10 +38,6 @@ def _get_match_value(
 
     if value is not None:
         return value
-
-    # --------------------------------------------------------
-    # Dictionary style
-    # --------------------------------------------------------
 
     if isinstance(match, dict):
         return match.get(
@@ -75,11 +53,6 @@ def _get_match_value(
 # ============================================================
 
 def _tokenize(text: str) -> List[str]:
-    """
-    Basic tokenizer for BM25.
-
-    Converts text into lowercase whitespace-separated tokens.
-    """
 
     if not text:
         return []
@@ -92,24 +65,72 @@ def _tokenize(text: str) -> List[str]:
 
 
 # ============================================================
-# GET ALL CHUNKS FROM POSTGRESQL
+# NORMALIZE SUPPLIER IDS
 # ============================================================
 
-def get_chunks_from_db() -> List[ContextChunks]:
-    """
-    Retrieve all shared manufacturing evidence chunks
-    from PostgreSQL.
+def _normalize_supplier_ids(
+    eligible_supplier_ids: Optional[List[str]],
+) -> Optional[List[str]]:
 
-    This hackathon dataset is shared, therefore we do NOT
-    filter by user_id.
-    """
+    if not eligible_supplier_ids:
+        return None
+
+    normalized_ids = []
+
+    for supplier_id in eligible_supplier_ids:
+
+        if supplier_id is None:
+            continue
+
+        supplier_id = str(
+            supplier_id
+        ).strip()
+
+        if not supplier_id:
+            continue
+
+        normalized_ids.append(
+            supplier_id
+        )
+
+    normalized_ids = list(
+        dict.fromkeys(
+            normalized_ids
+        )
+    )
+
+    if not normalized_ids:
+        return None
+
+    return normalized_ids
+
+
+# ============================================================
+# GET CHUNKS FROM POSTGRESQL
+# ============================================================
+
+def get_chunks_from_db(
+    eligible_supplier_ids: Optional[List[str]] = None,
+) -> List[ContextChunks]:
 
     db = SessionLocal()
 
     try:
 
+        query = db.query(
+            ContextChunks
+        )
+
+        if eligible_supplier_ids:
+
+            query = query.filter(
+                ContextChunks.supplier_id.in_(
+                    eligible_supplier_ids
+                )
+            )
+
         chunks = (
-            db.query(ContextChunks)
+            query
             .order_by(
                 ContextChunks.id
             )
@@ -137,9 +158,6 @@ def get_chunks_from_db() -> List[ContextChunks]:
 def build_bm25(
     chunks: List[ContextChunks],
 ) -> Optional[BM25Okapi]:
-    """
-    Build a BM25 index from PostgreSQL chunks.
-    """
 
     if not chunks:
         return None
@@ -156,11 +174,9 @@ def build_bm25(
             tokens
         )
 
-    # --------------------------------------------------------
-    # Make sure at least one document contains tokens
-    # --------------------------------------------------------
-
-    if not any(tokenized_documents):
+    if not any(
+        tokenized_documents
+    ):
         return None
 
     return BM25Okapi(
@@ -175,16 +191,8 @@ def build_bm25(
 def bm25_search(
     query: str,
     top_k: int = DEFAULT_BM25_TOP_K,
+    eligible_supplier_ids: Optional[List[str]] = None,
 ) -> List[Document]:
-    """
-    Perform lexical BM25 retrieval from PostgreSQL.
-
-    Returns LangChain Documents.
-    """
-
-    # ========================================================
-    # VALIDATION
-    # ========================================================
 
     if not query or not query.strip():
 
@@ -198,6 +206,12 @@ def bm25_search(
             "top_k must be greater than 0."
         )
 
+    eligible_supplier_ids = (
+        _normalize_supplier_ids(
+            eligible_supplier_ids
+        )
+    )
+
     print("\n" + "=" * 70)
     print("BM25 SEARCH")
     print("=" * 70)
@@ -210,15 +224,33 @@ def bm25_search(
         f"Top-K: {top_k}"
     )
 
-    # ========================================================
-    # STEP 1: LOAD DATABASE CHUNKS
-    # ========================================================
+    if eligible_supplier_ids:
+
+        print(
+            "\nSupplier Filter:"
+        )
+
+        for supplier_id in (
+            eligible_supplier_ids
+        ):
+
+            print(
+                f"  - {supplier_id}"
+            )
+
+    # --------------------------------------------------------
+    # LOAD CHUNKS
+    # --------------------------------------------------------
 
     print(
         "\n## LOADING CHUNKS FROM POSTGRESQL"
     )
 
-    chunks = get_chunks_from_db()
+    chunks = get_chunks_from_db(
+        eligible_supplier_ids=(
+            eligible_supplier_ids
+        )
+    )
 
     print(
         f"PostgreSQL chunks: {len(chunks)}"
@@ -232,9 +264,9 @@ def bm25_search(
 
         return []
 
-    # ========================================================
-    # STEP 2: BUILD BM25
-    # ========================================================
+    # --------------------------------------------------------
+    # BUILD BM25
+    # --------------------------------------------------------
 
     print(
         "\n## BUILDING BM25 INDEX"
@@ -256,29 +288,28 @@ def bm25_search(
         "BM25 index created successfully."
     )
 
-    # ========================================================
-    # STEP 3: QUERY TOKENIZATION
-    # ========================================================
+    # --------------------------------------------------------
+    # QUERY TOKENIZATION
+    # --------------------------------------------------------
 
     tokenized_query = _tokenize(
         query
     )
 
     if not tokenized_query:
-
         return []
 
-    # ========================================================
-    # STEP 4: CALCULATE BM25 SCORES
-    # ========================================================
+    # --------------------------------------------------------
+    # CALCULATE SCORES
+    # --------------------------------------------------------
 
     scores = bm25_index.get_scores(
         tokenized_query
     )
 
-    # ========================================================
-    # STEP 5: TOP-K
-    # ========================================================
+    # --------------------------------------------------------
+    # TOP-K
+    # --------------------------------------------------------
 
     actual_top_k = min(
         top_k,
@@ -289,9 +320,9 @@ def bm25_search(
         scores
     )[-actual_top_k:][::-1]
 
-    # ========================================================
-    # STEP 6: CONVERT TO DOCUMENTS
-    # ========================================================
+    # --------------------------------------------------------
+    # DOCUMENTS
+    # --------------------------------------------------------
 
     documents: List[Document] = []
 
@@ -316,10 +347,6 @@ def bm25_search(
             scores[index]
         )
 
-        # ----------------------------------------------------
-        # Metadata
-        # ----------------------------------------------------
-
         metadata = {
 
             "chunk_id": chunk.chunk_id,
@@ -330,6 +357,7 @@ def bm25_search(
                 chunk.supplier_id
                 or "Unknown"
             ),
+
             "supplier_name": (
                 chunk.supplier_name
                 or "Unknown"
@@ -345,13 +373,12 @@ def bm25_search(
                 or "Unknown"
             ),
 
-            "page_number": (
-                chunk.page_number
-            ),
+            # ------------------------------------------------
+            # NORMALIZED PAGE FIELD
+            # ------------------------------------------------
+            "page": chunk.page_number,
 
-            "chunk_index": (
-                chunk.chunk_index
-            ),
+            "chunk_index": chunk.chunk_index,
 
             "bm25_score": score,
 
@@ -369,38 +396,36 @@ def bm25_search(
             document
         )
 
-        # ----------------------------------------------------
-        # Terminal output
-        # ----------------------------------------------------
-
         print(
             f"\nResult {rank}"
         )
 
         print(
-            f"BM25 Score : {score:.6f}"
+            f"BM25 Score   : {score:.6f}"
         )
 
         print(
-            f"Chunk ID    : {chunk.chunk_id}"
+            f"Chunk ID      : "
+            f"{chunk.chunk_id}"
         )
 
         print(
-            f"Supplier Name    : "
-            f"{chunk.supplier_name or 'N/A'}"
-        )
-        print(
-            f"Supplier ID    : "
+            f"Supplier ID   : "
             f"{chunk.supplier_id or 'N/A'}"
         )
 
         print(
-            f"File        : "
+            f"Supplier Name : "
+            f"{chunk.supplier_name or 'N/A'}"
+        )
+
+        print(
+            f"File          : "
             f"{chunk.file_name or 'N/A'}"
         )
 
         print(
-            f"Page        : "
+            f"Page          : "
             f"{chunk.page_number or 'N/A'}"
         )
 
@@ -419,19 +444,9 @@ def bm25_search(
 def pinecone_search(
     query: str,
     top_k: int = DEFAULT_PINECONE_TOP_K,
-    metadata_filter: Optional[
-        Dict[str, Any]
-    ] = None,
+    metadata_filter: Optional[Dict[str, Any]] = None,
+    eligible_supplier_ids: Optional[List[str]] = None,
 ) -> List[Document]:
-    """
-    Perform semantic similarity search in Pinecone.
-
-    Pinecone vector IDs are treated as chunk_ids.
-    """
-
-    # ========================================================
-    # VALIDATION
-    # ========================================================
 
     if not query or not query.strip():
 
@@ -445,6 +460,12 @@ def pinecone_search(
             "top_k must be greater than 0."
         )
 
+    eligible_supplier_ids = (
+        _normalize_supplier_ids(
+            eligible_supplier_ids
+        )
+    )
+
     print("\n" + "=" * 70)
     print("PINECONE SEMANTIC SEARCH")
     print("=" * 70)
@@ -457,9 +478,19 @@ def pinecone_search(
         f"Top-K: {top_k}"
     )
 
-    # ========================================================
-    # STEP 1: QUERY EMBEDDING
-    # ========================================================
+    if eligible_supplier_ids:
+
+        print(
+            "\nSupplier Filter:"
+        )
+
+        print(
+            eligible_supplier_ids
+        )
+
+    # --------------------------------------------------------
+    # QUERY EMBEDDING
+    # --------------------------------------------------------
 
     print(
         "\n## GENERATING QUERY EMBEDDING"
@@ -484,9 +515,9 @@ def pinecone_search(
         f"{len(query_embedding)}"
     )
 
-    # ========================================================
-    # STEP 2: CONNECT PINECONE
-    # ========================================================
+    # --------------------------------------------------------
+    # CONNECT TO PINECONE
+    # --------------------------------------------------------
 
     print(
         "\n## CONNECTING TO PINECONE"
@@ -500,9 +531,39 @@ def pinecone_search(
         "Connected to Pinecone index."
     )
 
-    # ========================================================
-    # STEP 3: QUERY
-    # ========================================================
+    # --------------------------------------------------------
+    # BUILD METADATA FILTER
+    # --------------------------------------------------------
+
+    final_metadata_filter = {}
+
+    if metadata_filter:
+
+        final_metadata_filter.update(
+            metadata_filter
+        )
+
+    if eligible_supplier_ids:
+
+        final_metadata_filter[
+            "supplier_id"
+        ] = {
+            "$in": eligible_supplier_ids
+        }
+
+    if final_metadata_filter:
+
+        print(
+            "\nPinecone Metadata Filter:"
+        )
+
+        print(
+            final_metadata_filter
+        )
+
+    # --------------------------------------------------------
+    # QUERY PINECONE
+    # --------------------------------------------------------
 
     print(
         "\n## SEARCHING PINECONE"
@@ -517,11 +578,11 @@ def pinecone_search(
         "include_metadata": True,
     }
 
-    if metadata_filter:
+    if final_metadata_filter:
 
         query_arguments[
             "filter"
-        ] = metadata_filter
+        ] = final_metadata_filter
 
     try:
 
@@ -536,9 +597,9 @@ def pinecone_search(
             f"{str(e)}"
         ) from e
 
-    # ========================================================
-    # STEP 4: GET MATCHES
-    # ========================================================
+    # --------------------------------------------------------
+    # GET MATCHES
+    # --------------------------------------------------------
 
     matches = _get_match_value(
         result,
@@ -547,7 +608,6 @@ def pinecone_search(
     )
 
     if matches is None:
-
         matches = []
 
     print(
@@ -563,9 +623,9 @@ def pinecone_search(
 
         return []
 
-    # ========================================================
-    # STEP 5: CONVERT TO DOCUMENTS
-    # ========================================================
+    # --------------------------------------------------------
+    # CONVERT TO DOCUMENTS
+    # --------------------------------------------------------
 
     documents: List[Document] = []
 
@@ -582,29 +642,17 @@ def pinecone_search(
         start=1,
     ):
 
-        # ----------------------------------------------------
-        # Pinecone ID
-        # ----------------------------------------------------
-
         pinecone_id = _get_match_value(
             match,
             "id",
             "",
         )
 
-        # ----------------------------------------------------
-        # Similarity score
-        # ----------------------------------------------------
-
         score = _get_match_value(
             match,
             "score",
             0.0,
         )
-
-        # ----------------------------------------------------
-        # Metadata
-        # ----------------------------------------------------
 
         metadata = _get_match_value(
             match,
@@ -613,7 +661,6 @@ def pinecone_search(
         )
 
         if metadata is None:
-
             metadata = {}
 
         metadata = dict(
@@ -621,18 +668,29 @@ def pinecone_search(
         )
 
         # ----------------------------------------------------
-        # IMPORTANT:
-        #
-        # Pinecone ID == chunk_id
+        # NORMALIZE PAGE METADATA
         # ----------------------------------------------------
+        #
+        # Pinecone may contain either:
+        #
+        #     page
+        #
+        # or:
+        #
+        #     page_number
+        #
+        # The rest of the retrieval pipeline uses "page".
+        #
+        # ----------------------------------------------------
+
+        if "page" not in metadata:
+            metadata["page"] = metadata.get(
+                "page_number"
+            )
 
         chunk_id = str(
             pinecone_id
         )
-
-        # ----------------------------------------------------
-        # Text
-        # ----------------------------------------------------
 
         text = metadata.get(
             "text",
@@ -649,7 +707,29 @@ def pinecone_search(
             continue
 
         # ----------------------------------------------------
-        # Retrieval metadata
+        # FINAL SUPPLIER SAFETY CHECK
+        # ----------------------------------------------------
+
+        supplier_id = metadata.get(
+            "supplier_id"
+        )
+
+        if (
+            eligible_supplier_ids
+            and supplier_id not in
+            eligible_supplier_ids
+        ):
+
+            print(
+                f"\nWARNING: Match {rank} "
+                f"returned supplier {supplier_id}, "
+                "which is not eligible. Skipping."
+            )
+
+            continue
+
+        # ----------------------------------------------------
+        # RETRIEVAL METADATA
         # ----------------------------------------------------
 
         metadata[
@@ -674,10 +754,6 @@ def pinecone_search(
             "retrieval_rank"
         ] = rank
 
-        # ----------------------------------------------------
-        # LangChain Document
-        # ----------------------------------------------------
-
         document = Document(
             page_content=text,
             metadata=metadata,
@@ -686,10 +762,6 @@ def pinecone_search(
         documents.append(
             document
         )
-
-        # ----------------------------------------------------
-        # Terminal output
-        # ----------------------------------------------------
 
         print(
             f"\nResult {rank}"
@@ -722,7 +794,7 @@ def pinecone_search(
 
         print(
             f"Page              : "
-            f"{metadata.get('page_number', 'N/A')}"
+            f"{metadata.get('page', 'N/A')}"
         )
 
     print(
@@ -740,15 +812,6 @@ def pinecone_search(
 def _deduplicate_documents(
     documents: List[Document],
 ) -> List[Document]:
-    """
-    Remove duplicate chunks.
-
-    Primary key:
-        chunk_id
-
-    Fallback:
-        page_content
-    """
 
     unique_documents: List[
         Document
@@ -771,7 +834,6 @@ def _deduplicate_documents(
         if chunk_id:
 
             if chunk_id in seen_chunk_ids:
-
                 continue
 
             seen_chunk_ids.add(
@@ -794,11 +856,9 @@ def _deduplicate_documents(
         )
 
         if not text:
-
             continue
 
         if text in seen_texts:
-
             continue
 
         seen_texts.add(
@@ -820,32 +880,33 @@ def hybrid_search(
     query: str,
     bm25_top_k: int = DEFAULT_BM25_TOP_K,
     pinecone_top_k: int = DEFAULT_PINECONE_TOP_K,
-    metadata_filter: Optional[
-        Dict[str, Any]
-    ] = None,
+    metadata_filter: Optional[Dict[str, Any]] = None,
+    eligible_supplier_ids: Optional[List[str]] = None,
 ) -> List[Document]:
-    """
-    Perform hybrid retrieval.
-
-    BM25 + Pinecone
-          ↓
-    Deduplication
-          ↓
-    Candidate Documents
-
-    The returned documents are intended to be passed
-    to the cross-encoder reranker.
-    """
-
-    # ========================================================
-    # VALIDATION
-    # ========================================================
 
     if not query or not query.strip():
 
         raise ValueError(
             "Query cannot be empty."
         )
+
+    if bm25_top_k <= 0:
+
+        raise ValueError(
+            "bm25_top_k must be greater than 0."
+        )
+
+    if pinecone_top_k <= 0:
+
+        raise ValueError(
+            "pinecone_top_k must be greater than 0."
+        )
+
+    eligible_supplier_ids = (
+        _normalize_supplier_ids(
+            eligible_supplier_ids
+        )
+    )
 
     print("\n" + "=" * 70)
     print("HYBRID SEARCH")
@@ -862,6 +923,30 @@ def hybrid_search(
     print(
         f"Pinecone Top-K: {pinecone_top_k}"
     )
+
+    if eligible_supplier_ids:
+
+        print(
+            "\nEligible Supplier IDs:"
+        )
+
+        for supplier_id in (
+            eligible_supplier_ids
+        ):
+
+            print(
+                f"  - {supplier_id}"
+            )
+
+    else:
+
+        print(
+            "\nEligible Supplier IDs:"
+        )
+
+        print(
+            "  None — searching all suppliers"
+        )
 
     # ========================================================
     # STEP 1: BM25
@@ -882,6 +967,9 @@ def hybrid_search(
     bm25_documents = bm25_search(
         query=query,
         top_k=bm25_top_k,
+        eligible_supplier_ids=(
+            eligible_supplier_ids
+        ),
     )
 
     # ========================================================
@@ -904,6 +992,9 @@ def hybrid_search(
         query=query,
         top_k=pinecone_top_k,
         metadata_filter=metadata_filter,
+        eligible_supplier_ids=(
+            eligible_supplier_ids
+        ),
     )
 
     # ========================================================
@@ -944,7 +1035,7 @@ def hybrid_search(
     )
 
     # ========================================================
-    # STEP 4: DEDUPLICATE
+    # STEP 4: DEDUPLICATION
     # ========================================================
 
     print(
@@ -971,7 +1062,46 @@ def hybrid_search(
     )
 
     # ========================================================
-    # FINAL SUMMARY
+    # STEP 5: FINAL SUPPLIER SAFETY FILTER
+    # ========================================================
+
+    if eligible_supplier_ids:
+
+        filtered_documents = []
+
+        for document in (
+            unique_documents
+        ):
+
+            supplier_id = (
+                document.metadata.get(
+                    "supplier_id"
+                )
+            )
+
+            if supplier_id in (
+                eligible_supplier_ids
+            ):
+
+                filtered_documents.append(
+                    document
+                )
+
+        unique_documents = (
+            filtered_documents
+        )
+
+        print(
+            "\nFinal supplier safety filter applied."
+        )
+
+        print(
+            f"Eligible evidence documents: "
+            f"{len(unique_documents)}"
+        )
+
+    # ========================================================
+    # SUMMARY
     # ========================================================
 
     print(
@@ -989,6 +1119,19 @@ def hybrid_search(
     print(
         f"Query               : {query}"
     )
+
+    if eligible_supplier_ids:
+
+        print(
+            f"Eligible suppliers  : "
+            f"{len(eligible_supplier_ids)}"
+        )
+
+    else:
+
+        print(
+            "Eligible suppliers  : All"
+        )
 
     print(
         f"BM25 results        : "
@@ -1030,15 +1173,16 @@ def hybrid_search_text(
     query: str,
     bm25_top_k: int = DEFAULT_BM25_TOP_K,
     pinecone_top_k: int = DEFAULT_PINECONE_TOP_K,
+    eligible_supplier_ids: Optional[List[str]] = None,
 ) -> List[str]:
-    """
-    Return only retrieved document text.
-    """
 
     documents = hybrid_search(
         query=query,
         bm25_top_k=bm25_top_k,
         pinecone_top_k=pinecone_top_k,
+        eligible_supplier_ids=(
+            eligible_supplier_ids
+        ),
     )
 
     return [
@@ -1061,28 +1205,48 @@ if __name__ == "__main__":
 
     print("=" * 70)
 
-    # --------------------------------------------------------
-    # Test query
-    # --------------------------------------------------------
-
     test_query = (
         "Which suppliers have ISO certification "
         "and low defect rates?"
     )
 
-    # --------------------------------------------------------
-    # Execute hybrid search
-    # --------------------------------------------------------
+    eligible_supplier_ids = [
 
-    results = hybrid_search(
-        query=test_query,
-        bm25_top_k=5,
-        pinecone_top_k=5,
+        "SUP001",
+
+        "SUP003",
+
+        "SUP004",
+
+        "SUP005",
+
+        "SUP006",
+    ]
+
+    print(
+        "\nEligible suppliers:"
     )
 
-    # --------------------------------------------------------
-    # Display candidates
-    # --------------------------------------------------------
+    for supplier_id in (
+        eligible_supplier_ids
+    ):
+
+        print(
+            f"  - {supplier_id}"
+        )
+
+    results = hybrid_search(
+
+        query=test_query,
+
+        bm25_top_k=5,
+
+        pinecone_top_k=5,
+
+        eligible_supplier_ids=(
+            eligible_supplier_ids
+        ),
+    )
 
     print(
         "\n" + "=" * 70
@@ -1152,7 +1316,7 @@ if __name__ == "__main__":
 
             print(
                 f"Page: "
-                f"{document.metadata.get('page_number', 'N/A')}"
+                f"{document.metadata.get('page', 'N/A')}"
             )
 
             print(
@@ -1172,3 +1336,4 @@ if __name__ == "__main__":
     )
 
     print("=" * 70)
+

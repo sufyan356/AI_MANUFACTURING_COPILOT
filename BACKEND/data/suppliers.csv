@@ -1,21 +1,21 @@
-supplier_id,supplier_name,country,city,annual_capacity_units,minimum_order_quantity,lead_time_days,manufacturing_capability,quote_currency
-SUP001,Forward Sports,Pakistan,Sialkot,25000,500,18,Footwear manufacturing,USD
-SUP002,Service Industries Limited,Pakistan,Lahore,50000,1000,45,Footwear and rubber products,USD
-SUP003,Bata Pakistan,Pakistan,Lahore,30000,1000,25,Footwear manufacturing,USD
-SUP004,Interloop Limited,Pakistan,Faisalabad,20000,500,20,Socks and footwear components,USD
-SUP005,Sapphire Textile Mills,Pakistan,Lahore,35000,1000,28,Textile and footwear materials,USD
-SUP006,Masood Textile Mills,Pakistan,Faisalabad,28000,750,24,Textile and apparel manufacturing,USD
-SUP007,Nishat Mills,Pakistan,Lahore,40000,1000,32,Textile manufacturing,USD
-SUP008,Crescent Bahuman,Pakistan,Lahore,22000,500,27,Textile manufacturing,USD
-SUP009,Chenab Limited,Pakistan,Faisalabad,18000,500,29,Textile manufacturing,USD
-SUP010,Gul Ahmed Textile Mills,Pakistan,Karachi,45000,1000,26,Textile and material manufacturing,USD
-SUP011,PT Pan Brothers,Indonesia,Jakarta,60000,2000,35,Footwear and apparel manufacturing,USD
-SUP012,Yue Yuen Industrial,China,Dongguan,100000,5000,22,Footwear manufacturing,USD
-SUP013,Pou Chen Corporation,Taiwan,Taichung,90000,5000,24,Footwear manufacturing,USD
-SUP014,Huali Industrial,China,Jinjiang,80000,3000,21,Footwear manufacturing,USD
-SUP015,Eclat Textile,Taiwan,Taipei,50000,2000,30,Performance textile manufacturing,USD
-SUP016,Shenzhou International,China,Ningbo,120000,5000,26,Apparel and textile manufacturing,USD
-SUP017,Makalot Industrial,Taiwan,New Taipei,70000,3000,33,Apparel manufacturing,USD
-SUP018,Hansae Co.,South Korea,Seoul,65000,2500,31,Apparel manufacturing,USD
-SUP019,Luen Thai Holdings,Hong Kong,Hong Kong,55000,2000,29,Apparel and footwear manufacturing,USD
-SUP020,Esquel Group,Hong Kong,Hong Kong,75000,3000,27,Textile and apparel manufacturing,USD
+supplier_id,supplier_name,country,city,annual_capacity_units,minimum_order_quantity,lead_time_days,product,manufacturing_capability,quote_currency
+SUP001,Forward Sports,Pakistan,Sialkot,25000,500,18,Running Shoes; Safety Shoes; Sports Shoes; Sports Sneakers; Casual Shoes; School Shoes,Footwear manufacturing,USD
+SUP002,Service Industries Limited,Pakistan,Lahore,50000,1000,45,Running Shoes; Safety Shoes; Sports Shoes; Sports Sneakers; Casual Shoes; School Shoes; Rubber Footwear,Footwear and rubber products,USD
+SUP003,Bata Pakistan,Pakistan,Lahore,30000,1000,25,Running Shoes; Safety Shoes; Sports Shoes; Sports Sneakers; Casual Shoes; School Shoes,Footwear manufacturing,USD
+SUP004,Interloop Limited,Pakistan,Faisalabad,20000,500,20,Socks; Sports Socks; Footwear Components,Socks and footwear components,USD
+SUP005,Sapphire Textile Mills,Pakistan,Lahore,35000,1000,28,Cotton Fabric; Textile Materials; Footwear Materials,Textile and footwear materials,USD
+SUP006,Masood Textile Mills,Pakistan,Faisalabad,28000,750,24,Cotton Fabric; Apparel Fabric; Men's Shirts; T-Shirts; Textile Products,Textile and apparel manufacturing,USD
+SUP007,Nishat Mills,Pakistan,Lahore,40000,1000,32,Cotton Fabric; Apparel Fabric; Home Textiles; Textile Products,Textile manufacturing,USD
+SUP008,Crescent Bahuman,Pakistan,Lahore,22000,500,27,Cotton Fabric; Apparel Fabric; Textile Products,Textile manufacturing,USD
+SUP009,Chenab Limited,Pakistan,Faisalabad,18000,500,29,Cotton Fabric; Apparel Fabric; Home Textiles; Textile Products,Textile manufacturing,USD
+SUP010,Gul Ahmed Textile Mills,Pakistan,Karachi,45000,1000,26,Cotton Fabric; Apparel Fabric; Home Textiles; Textile Materials,Textile and material manufacturing,USD
+SUP011,PT Pan Brothers,Indonesia,Jakarta,60000,2000,35,Sports Shoes; Running Shoes; Safety Shoes; Casual Shoes; School Shoes; Men's Shirts; Sportswear; Apparel,Footwear and apparel manufacturing,USD
+SUP012,Yue Yuen Industrial,China,Dongguan,100000,5000,22,Running Shoes; Safety Shoes; Sports Shoes; Sports Sneakers; Casual Shoes; School Shoes,Footwear manufacturing,USD
+SUP013,Pou Chen Corporation,Taiwan,Taichung,90000,5000,24,Running Shoes; Safety Shoes; Sports Shoes; Sports Sneakers; Casual Shoes; School Shoes,Footwear manufacturing,USD
+SUP014,Huali Industrial,China,Jinjiang,80000,3000,21,Running Shoes; Safety Shoes; Sports Shoes; Sports Sneakers; Casual Shoes; School Shoes,Footwear manufacturing,USD
+SUP015,Eclat Textile,Taiwan,Taipei,50000,2000,30,Performance Fabrics; Sportswear Fabric; Technical Textiles,Performance textile manufacturing,USD
+SUP016,Shenzhou International,China,Ningbo,120000,5000,26,Men's Shirts; T-Shirts; Sportswear; Apparel; Cotton Fabric,Apparel and textile manufacturing,USD
+SUP017,Makalot Industrial,Taiwan,New Taipei,70000,3000,33,Men's Shirts; T-Shirts; Sportswear; Apparel,Apparel manufacturing,USD
+SUP018,Hansae Co.,South Korea,Seoul,65000,2500,31,Men's Shirts; T-Shirts; Sportswear; Apparel,Apparel manufacturing,USD
+SUP019,Luen Thai Holdings,Hong Kong,Hong Kong,55000,2000,29,Sports Shoes; Running Shoes; Casual Shoes; School Shoes; Men's Shirts; Sportswear; Apparel,Apparel and footwear manufacturing,USD
+SUP020,Esquel Group,Hong Kong,Hong Kong,75000,3000,27,Men's Shirts; T-Shirts; Cotton Fabric; Apparel; Textile Products,Textile and apparel manufacturing,USD

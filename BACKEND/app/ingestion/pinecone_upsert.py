@@ -7,7 +7,6 @@ from BACKEND.app.model_config.pinecone_index import (
     get_pinecone_index,
 )
 
-
 # ============================================================
 # CONFIGURATION
 # ============================================================
@@ -21,48 +20,40 @@ PREVIEW_LENGTH = 250
 
 def create_vector_id(document: Document) -> str:
     """
-    Create a deterministic and stable Pinecone vector ID.
+    Create the same stable chunk ID used by PostgreSQL.
 
     The ID is based on:
-        supplier_id
         file_name
         page_number
         chunk_index
 
-    This prevents duplicate vectors when the ingestion pipeline
-    is executed multiple times.
+    This ensures that the Pinecone vector ID is identical
+    to ContextChunks.chunk_id in PostgreSQL.
     """
 
     metadata = document.metadata or {}
 
-    supplier_id = str(
-        metadata.get("supplier_id", "unknown_supplier")
-    )
-
     file_name = str(
-        metadata.get("file_name", "unknown_file")
+        metadata.get("file_name", "unknown")
     )
 
     page_number = str(
-        metadata.get("page_number", "unknown_page")
+        metadata.get("page_number", 0)
     )
 
     chunk_index = str(
-        metadata.get("chunk_index", "0")
+        metadata.get("chunk_index", 0)
     )
 
     raw_id = (
-        f"{supplier_id}|"
-        f"{file_name}|"
-        f"{page_number}|"
+        f"{file_name}:"
+        f"{page_number}:"
         f"{chunk_index}"
     )
 
-    vector_id = hashlib.sha256(
+    return hashlib.sha256(
         raw_id.encode("utf-8")
     ).hexdigest()
-
-    return vector_id
 
 
 # ============================================================

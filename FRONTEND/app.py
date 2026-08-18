@@ -86,6 +86,9 @@ if "query" not in st.session_state:
 if "response" not in st.session_state:
     st.session_state.response = None
 
+if "conversation_history" not in st.session_state:
+    st.session_state.conversation_history = []
+
 
 # ============================================================
 # SIDEBAR
@@ -137,10 +140,10 @@ with st.sidebar:
     st.subheader("Example Questions")
 
     example_questions = [
-        "Which suppliers have ISO certification?",
-        "Which suppliers have low defect rates?",
-        "Which suppliers have certification gaps?",
-        "Compare the strongest suppliers.",
+        "I need 50,000 units of Cotton Fabric with ISO certification.",
+        "Which supplier is best for 20,000 Sports Shoes with a defect rate below 2%?",
+        "I need 10,000 T-Shirts within a 30 day lead time.",
+        "Show me suppliers for 15,000 units of School Shoes.",
     ]
 
     for example in example_questions:
@@ -151,7 +154,40 @@ with st.sidebar:
         ):
 
             st.session_state.query = example
-            st.session_state.response = None
+            st.session_state.conversation_history = []
+
+            with st.spinner(
+                "Retrieving evidence and generating grounded answer..."
+            ):
+
+                try:
+
+                    result = query_manufacturing(
+                        example,
+                        st.session_state.conversation_history,
+                    )
+
+                    st.session_state.response = result
+
+                    if not result.get("requirements_complete", False):
+
+                        st.session_state.conversation_history.append(
+                            {"role": "user", "content": example}
+                        )
+
+                        st.session_state.conversation_history.append(
+                            {
+                                "role": "assistant",
+                                "content": result.get("answer", ""),
+                            }
+                        )
+
+                        st.session_state.query = ""
+
+                except RuntimeError as exc:
+
+                    st.session_state.response = None
+                    st.error(str(exc))
 
             st.rerun()
 
@@ -231,6 +267,7 @@ if clear_clicked:
 
     st.session_state.query = ""
     st.session_state.response = None
+    st.session_state.conversation_history = []
 
     st.rerun()
 
@@ -260,10 +297,47 @@ if analyze_clicked:
             try:
 
                 result = query_manufacturing(
-                    cleaned_query
+                    cleaned_query,
+                    st.session_state.conversation_history,
                 )
 
                 st.session_state.response = result
+
+                # ------------------------------------------------
+                # UPDATE CONVERSATION HISTORY
+                # ------------------------------------------------
+                #
+                # If the backend still needs more information
+                # (requirements_complete is False), keep the
+                # exchange in history so the NEXT message can be
+                # combined with this one by the requirement
+                # parser, and clear the input box so the user can
+                # type just the missing detail.
+                #
+                # If the backend returned a complete answer, this
+                # exchange is finished — reset history so the
+                # next question the user asks starts fresh instead
+                # of dragging in an unrelated prior topic.
+                #
+
+                if not result.get("requirements_complete", False):
+
+                    st.session_state.conversation_history.append(
+                        {"role": "user", "content": cleaned_query}
+                    )
+
+                    st.session_state.conversation_history.append(
+                        {
+                            "role": "assistant",
+                            "content": result.get("answer", ""),
+                        }
+                    )
+
+                    st.session_state.query = ""
+
+                else:
+
+                    st.session_state.conversation_history = []
 
             except RuntimeError as exc:
 
@@ -310,6 +384,14 @@ if result:
         '<div class="section-title">🤖 Answer</div>',
         unsafe_allow_html=True,
     )
+
+    if not result.get("requirements_complete", True):
+
+        st.info(
+            "ℹ️ I need a bit more information to answer this. "
+            "Please reply below with the missing details — "
+            "I'll remember what you already told me."
+        )
 
     answer = result.get(
         "answer",
@@ -404,24 +486,25 @@ else:
 
         st.info(
             "🏆 **Supplier Analysis**\n\n"
-            "Which suppliers have ISO certification?"
+            "I need 50,000 units of Cotton Fabric with ISO certification."
         )
 
         st.info(
             "📉 **Quality Analysis**\n\n"
-            "Which suppliers have low defect rates?"
+            "Which supplier is best for 20,000 Sports Shoes "
+            "with a defect rate below 2%?"
         )
 
     with example_col2:
 
         st.info(
-            "⚠️ **Risk Analysis**\n\n"
-            "Which suppliers have certification gaps?"
+            "⚠️ **Lead Time**\n\n"
+            "I need 10,000 T-Shirts within a 30 day lead time."
         )
 
         st.info(
-            "⚖️ **Supplier Comparison**\n\n"
-            "Compare the strongest suppliers."
+            "⚖️ **Quantity-Based**\n\n"
+            "Show me suppliers for 15,000 units of School Shoes."
         )
 
 

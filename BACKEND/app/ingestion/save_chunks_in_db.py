@@ -95,7 +95,7 @@ def document_to_context_chunk(
     file_type = metadata.get("file_type")
     page_number = metadata.get("page_number")
     chunk_index = metadata.get("chunk_index")
-    supplier_name=metadata.get("supplier_name",""),
+    supplier_name=metadata.get("supplier_name","")
     supplier_id = metadata.get("supplier_id","")    
     doc_id = create_doc_id(document)
     chunk_id = create_chunk_id(document)
